@@ -15,6 +15,7 @@
 - Avoid editing generated `target/` content. Prefer source resources and tests.
 - Keep dependency and Maven plugin changes in the root parent unless a module-specific need is clear.
 - Define dependency and plugin versions as named Maven properties in the owning POM; reference those properties instead of hard-coding versions in declarations. Maven parent versions must remain literal because Maven does not support property interpolation there.
+- Before adding a direct dependency, inspect `mvn dependency:tree` to determine whether it is already supplied transitively. Avoid duplicating test-tool dependencies, since a direct version can override a library's compatible transitive version.
 
 ## Build And Test
 

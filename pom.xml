@@ -29,7 +29,7 @@
 
     <jakarta.json.version>2.1.3</jakarta.json.version>
     <apache.commons.collections4.version>4.4</apache.commons.collections4.version>
-    <dina-base-api.version>1.2-SNAPSHOT</dina-base-api.version>
+    <dina-base-api.version>1.3</dina-base-api.version>
     <elasticsearch-java.version>9.2.9</elasticsearch-java.version>
 
     <!-- Build plugin properties -->
