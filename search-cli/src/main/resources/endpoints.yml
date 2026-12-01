@@ -149,5 +149,9 @@ indexSettings:
     reverseRelationships:
       - type: quality-control
         relationshipName: molecularAnalysisRunItem.uuid
+      # materialSample is an external relationship: including it only adds its id to the item's
       - type: generic-molecular-analysis-item
         relationshipName: molecularAnalysisRunItem.uuid
+        includes:
+          - genericMolecularAnalysis
+          - materialSample

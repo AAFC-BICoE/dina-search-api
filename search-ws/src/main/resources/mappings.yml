@@ -248,6 +248,13 @@ mappings:
       type: date
       dateSubtype: DATE_TIME
 
+  generic-molecular-analysis:
+    - name: name
+      type: text
+    - name: analysisType
+      type: text
+      distinctTermAgg: true
+
   run-summary:
     - name: name
       type: text
