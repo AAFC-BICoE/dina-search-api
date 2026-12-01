@@ -200,8 +200,8 @@ public class IndexableDocumentHandler {
           continue;
         }
         
-        String relationshipId = curObject.get(JSONApiDocumentStructure.ID).asText();
-        String relationshipType = curObject.get(JSONApiDocumentStructure.TYPE).asText();
+        String relationshipId = curObject.get(JSONApiDocumentStructure.ID).asString();
+        String relationshipType = curObject.get(JSONApiDocumentStructure.TYPE).asString();
         
         // Check if the document is already in the includedArray (by id and type)
         boolean found = false;
@@ -313,8 +313,8 @@ public class IndexableDocumentHandler {
    * @param nestedRelationships the nested relationships to include when fetching
    */
   private void augmentDocumentInIncluded(ArrayNode includedArray, JsonNode reference, List<String> nestedRelationships) {
-    String type = reference.get(JSONApiDocumentStructure.TYPE).asText();
-    String id = reference.get(JSONApiDocumentStructure.ID).asText();
+    String type = reference.get(JSONApiDocumentStructure.TYPE).asString();
+    String id = reference.get(JSONApiDocumentStructure.ID).asString();
     
     // Find the document in included array
     int index = findDocumentIndex(includedArray, type, id);

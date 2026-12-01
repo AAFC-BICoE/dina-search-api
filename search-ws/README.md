@@ -2,7 +2,7 @@
 
 AAFC DINA search-ws implementation.
 
-The search-ws application provides a thin layer of abstraction on top of a DINA managed elasticsearch cluster. Two endpoints are currently supported, one for the purpose of auto completion related queries and the other one suitable to handle all queries formatted in an elasticssearch compliant JSON payload. In both case the response received from the elasticsearch cluster is forward back to the caller.
+The search-ws application provides a thin layer of abstraction on top of a DINA managed Elasticsearch cluster. Four search endpoints are currently supported: autocomplete, search, count, and mapping. The search, count, and autocomplete endpoints forward requests to the Elasticsearch cluster.
 
 
 ## Required
@@ -19,7 +19,7 @@ To be fully functional search-ws depends on the following services to be up and 
 * DINA Managed Elasticsearch cluster.
 
 
-For testing purpose a [Docker Compose](https://docs.docker.com/compose/) example file is available in the `local` folder.
+For testing purposes, a [Docker Compose](https://docs.docker.com/compose/) example file is available in the `local` folder.
 
 Create a new docker-compose.yml file and .env file from the example file in the local directory:
 
@@ -31,7 +31,7 @@ cp local/*.env .
 Start the app:
 
 ```
-docker-compose up
+docker compose up
 ```
 
 Once the services have started you can access the search-ws REST API at port 8085 on the localhost.
@@ -43,16 +43,18 @@ Once the services have started you can access the search-ws REST API at port 808
 * search-ws/count
 * search-ws/mapping
 
-### auto-complete 
+The application also exposes an API information endpoint under the configured `dina.apiPrefix`.
+
+### Autocomplete
 
 ```
 GET http://<target-server>:8085/search-ws/auto-complete?prefix=<string>&autoCompleteField=<fully qualified field>&additionalField=<fully qualified field>&indexName=<target index name>
 ```
-Content-Type: `application-json`
+Content-Type: `application/json`
 
 - `prefix` = string that we are looking matches
 - `autoCompleteField` = Fully qualified field that has been mapped as 'search_as_you_type'
-- `target-index-name` =  name of the ElasticSearch index (e.g. dina_agent_index)
+- `indexName` = name of the Elasticsearch index (e.g. `dina_agent_index`)
 
 Optional parameters:
 - `additionalField` = Fully qualified field to add as an alternative to the autocomplete field
@@ -61,28 +63,28 @@ Optional parameters:
 - `group` = a group to filter on
 
 ### search
-Generic searches based on ElasticSearch compliant JSON payload.
+Generic searches based on an Elasticsearch-compatible JSON payload.
 ```
 POST http://<target-server>:8085/search-ws/search?indexName=<target-index-name>
 ```
-Content-Type: `application-json`
+Content-Type: `application/json`
 
 - `target-server` = localhost
-- `target-index-name` = dina_agent_index
+- `indexName` = `dina_agent_index`
 
 ### count
-Generic count based on ElasticSearch compliant JSON payload.
+Generic count based on an Elasticsearch-compatible JSON payload.
 ```
 POST http://<target-server>:8085/search-ws/count?indexName=<target-index-name>
 ```
-Content-Type: `application-json`
+Content-Type: `application/json`
 
 - `target-server` = localhost
-- `target-index-name` = dina_agent_index
+- `indexName` = `dina_agent_index`
 
 The query should be sent in the body of the POST.
  
-## mapping
+## Mapping
 
 ```
 GET http://<target-server>:8085/search-ws/mapping?indexName=<target-index-name>
@@ -96,7 +98,7 @@ Response: The structure contained in the body section of the payload is made up 
         {
             "name": "verbatimDeterminer",
             "type": "text",
-            "fields" : ["keyword"]
+            "fields" : ["keyword"],
             "path": "data.attributes"
         },
         {
@@ -128,7 +130,7 @@ Response: The structure contained in the body section of the payload is made up 
 ```
 
 Relationship section is made of the objects listed as external relationship to the object.
-The relationship object fields are as followed:
+The relationship object fields are as follows:
 
 - `name` = Elasticsearch type of the attribute
 - `value` = Name of the DINA relationship (collecting-event, organism...)
@@ -159,7 +161,7 @@ http://localhost:8085/search-ws/auto-complete?prefix=Jim&autoCompleteField=data.
 
 *Note:* The provided fields (autoCompleteField and additionalField) have to match the one defined in the selected index.
 
-As per the description in the #Auto Completion section the additionalField is optional and when provided a search is conducted with the information provided.
+As described in the **Autocomplete** section, `additionalField` is optional. When provided, the search also uses that field.
 
 ### Sample auto-complete by using search endpoint
 
@@ -239,11 +241,11 @@ string-to-auto-complete = the string that the caller wants to find autocomplete 
 
 Cleanup:
 ```
-docker-compose down
+docker compose down
 ```
 
 ## Testing
-Run tests using `mvn verify`. Docker is required, so the integration tests can launch an embedded Postgres test container.
+Run tests using `mvn -pl search-ws -am verify`. Docker is required so the integration tests can launch an Elasticsearch test container.
 
 ## IDE
 

@@ -70,7 +70,7 @@ public class IndexableDocumentHandlerIT {
     ca.gc.aafc.dina.testsupport.elasticsearch.ElasticSearchTestUtils.indexDocument(elasticSearchClient, TestConstants.MATERIAL_SAMPLE_INDEX, DOC_ID,
         JsonTestUtils.OBJECT_MAPPER.writeValueAsString(result));
 
-    SearchResponse<com.fasterxml.jackson.databind.JsonNode> searchResponse =
+    SearchResponse<JsonNode> searchResponse =
         ca.gc.aafc.dina.search.cli.utils.ElasticSearchTestUtils.search(elasticSearchClient, TestConstants.MATERIAL_SAMPLE_INDEX,
         "data.id", DOC_ID);
 
