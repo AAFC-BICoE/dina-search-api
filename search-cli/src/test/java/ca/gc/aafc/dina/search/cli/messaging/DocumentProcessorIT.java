@@ -28,6 +28,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.ContextConfiguration;
+import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -135,16 +136,16 @@ public class DocumentProcessorIT {
     Thread.sleep(1000);
 
     // Verify initial state - person exists with organization "test org"
-    SearchResponse<com.fasterxml.jackson.databind.JsonNode> searchResponse =
+    SearchResponse<JsonNode> searchResponse =
         ca.gc.aafc.dina.search.cli.utils.ElasticSearchTestUtils.search(
         elasticSearchClient, TestConstants.AGENT_INDEX, "data.id", TestConstants.PERSON_DOCUMENT_ID);
 
     assertEquals(1, searchResponse.hits().hits().size());
-    com.fasterxml.jackson.databind.JsonNode doc = searchResponse.hits().hits().getFirst().source();
+    JsonNode doc = searchResponse.hits().hits().getFirst().source();
     
     assertFalse(doc.at("/included/0/attributes").isMissingNode(), 
         "Organization should have attributes in initial indexed state");
-    assertEquals("test org", doc.at("/included/0/attributes/displayName").asText(),
+    assertEquals("test org", doc.at("/included/0/attributes/displayName").asString(),
         "Initial organization displayName should be 'test org'");
 
     // Test scenario: Organization update triggers person re-index
@@ -191,11 +192,11 @@ public class DocumentProcessorIT {
     // This validates that processExternalRelationships fetched fresh data from organization API
     assertFalse(doc.at("/included/0/attributes").isMissingNode(), 
         "Organization should have attributes after re-indexing");
-    assertEquals("updated test org", doc.at("/included/0/attributes/displayName").asText(),
+    assertEquals("updated test org", doc.at("/included/0/attributes/displayName").asString(),
         "Organization displayName should be updated to 'updated test org' after re-indexing");
     
     // Additional verifications
-    assertEquals(ORGANIZATION_DOCUMENT_ID, doc.at("/included/0/id").asText());
-    assertEquals(ORGANIZATION_DOCUMENT_TYPE, doc.at("/included/0/type").asText());
+    assertEquals(ORGANIZATION_DOCUMENT_ID, doc.at("/included/0/id").asString());
+    assertEquals(ORGANIZATION_DOCUMENT_TYPE, doc.at("/included/0/type").asString());
   }
 }

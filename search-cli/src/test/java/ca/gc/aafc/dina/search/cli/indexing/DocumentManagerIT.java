@@ -144,9 +144,9 @@ public class DocumentManagerIT {
 
     // Verify the assembled document structure
     // Test person data section
-    assertEquals(DOCUMENT_ID, jsonMessage.at("/data/id").asText());
-    assertEquals(TestConstants.PERSON_TYPE, jsonMessage.at("/data/type").asText());
-    assertEquals(TEST_USER, jsonMessage.at("/data/attributes/displayName").asText());
+    assertEquals(DOCUMENT_ID, jsonMessage.at("/data/id").asString());
+    assertEquals(TestConstants.PERSON_TYPE, jsonMessage.at("/data/type").asString());
+    assertEquals(TEST_USER, jsonMessage.at("/data/attributes/displayName").asString());
 
     // Verify meta section exists and external field was removed during assembly
     assertFalse(jsonMessage.at("/meta").isMissingNode(), 
@@ -161,22 +161,22 @@ public class DocumentManagerIT {
         "Included should be an array");
     
     // Verify included section has the organization with full data
-    assertEquals(DOCUMENT_INCLUDE_ID, jsonMessage.at("/included/0/id").asText());
-    assertEquals(TestConstants.ORGANIZATION_TYPE, jsonMessage.at("/included/0/type").asText());
+    assertEquals(DOCUMENT_INCLUDE_ID, jsonMessage.at("/included/0/id").asString());
+    assertEquals(TestConstants.ORGANIZATION_TYPE, jsonMessage.at("/included/0/type").asString());
     
     // Test that organization has complete attributes (fetched from API, not stub)
     assertFalse(jsonMessage.at("/included/0/attributes").isMissingNode(), 
         "Organization should have full attributes after assembly from external API");
-    assertEquals(TEST_USER, jsonMessage.at("/included/0/attributes/createdBy").asText());
-    assertEquals("test org", jsonMessage.at("/included/0/attributes/displayName").asText());
+    assertEquals(TEST_USER, jsonMessage.at("/included/0/attributes/createdBy").asString());
+    assertEquals("test org", jsonMessage.at("/included/0/attributes/displayName").asString());
     
     // Verify organization names array was assembled correctly
     assertFalse(jsonMessage.at("/included/0/attributes/names").isMissingNode());
     assertTrue(jsonMessage.at("/included/0/attributes/names").isArray());
     assertEquals("World Wide Fund for Nature", 
-        jsonMessage.at("/included/0/attributes/names/0/name").asText());
+        jsonMessage.at("/included/0/attributes/names/0/name").asString());
     assertEquals("EN", 
-        jsonMessage.at("/included/0/attributes/names/0/languageCode").asText());
+        jsonMessage.at("/included/0/attributes/names/0/languageCode").asString());
   }
 
   @DisplayName("Integration Test - augmented relationships enrich documents with nested type/id references")
@@ -239,8 +239,8 @@ public class DocumentManagerIT {
 
     System.out.println(jsonMessage.toPrettyString());
     // Verify the assembled document structure
-    assertEquals(MATERIAL_SAMPLE_ID, jsonMessage.at("/data/id").asText());
-    assertEquals("material-sample", jsonMessage.at("/data/type").asText());
+    assertEquals(MATERIAL_SAMPLE_ID, jsonMessage.at("/data/id").asString());
+    assertEquals("material-sample", jsonMessage.at("/data/type").asString());
     
     // Verify included section was created with 1 item: collecting-event (augmented with collectors references)
     assertFalse(jsonMessage.at("/included").isMissingNode(), 
@@ -253,8 +253,8 @@ public class DocumentManagerIT {
     // Find collecting-event in included array
     JsonNode collectingEvent = null;
     for (JsonNode item : jsonMessage.at("/included")) {
-      if ("collecting-event".equals(item.get("type").asText()) && 
-          COLLECTING_EVENT_ID.equals(item.get("id").asText())) {
+      if ("collecting-event".equals(item.get("type").asString()) &&
+          COLLECTING_EVENT_ID.equals(item.get("id").asString())) {
         collectingEvent = item;
       }
     }
@@ -263,7 +263,7 @@ public class DocumentManagerIT {
     assertFalse(collectingEvent == null, "Collecting-event should be in included section");
     assertFalse(collectingEvent.get("attributes").isMissingNode(), 
         "Collecting-event should have attributes");
-    assertEquals("Ottawa", collectingEvent.at("/attributes/dwcVerbatimLocality").asText());
+    assertEquals("Ottawa", collectingEvent.at("/attributes/dwcVerbatimLocality").asString());
     
     // Verify collecting-event has relationships section with collectors type/id references
     assertFalse(collectingEvent.at("/relationships").isMissingNode(),
@@ -277,9 +277,9 @@ public class DocumentManagerIT {
     JsonNode collectorsData = collectingEvent.at("/relationships/collectors/data");
     assertTrue(collectorsData.isArray(), "Collectors data should be an array");
     assertEquals(1, collectorsData.size(), "Should have 1 collector reference");
-    assertEquals("person", collectorsData.get(0).get("type").asText(), 
+    assertEquals("person", collectorsData.get(0).get("type").asString(),
         "Collector reference should have type");
-    assertEquals(PERSON_COLLECTOR_ID, collectorsData.get(0).get("id").asText(),
+    assertEquals(PERSON_COLLECTOR_ID, collectorsData.get(0).get("id").asString(),
         "Collector reference should have correct id");
   }
 
