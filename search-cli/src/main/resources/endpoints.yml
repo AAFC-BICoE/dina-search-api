@@ -33,6 +33,21 @@ apiResources:
   - type: run-summary
     url: ${SEQDB_API_URL:http://localhost:8084/api}/run-summary
     enabled: ${SEQDB_API_ENABLED:true}
+  - type: molecular-analysis-run-item
+    url: ${SEQDB_API_URL:http://localhost:8084/api}/molecular-analysis-run-item
+    enabled: ${SEQDB_API_ENABLED:true}
+  - type: molecular-analysis-run
+    url: ${SEQDB_API_URL:http://localhost:8084/api}/molecular-analysis-run
+    enabled: ${SEQDB_API_ENABLED:true}
+  - type: molecular-analysis-result
+    url: ${SEQDB_API_URL:http://localhost:8084/api}/molecular-analysis-result
+    enabled: ${SEQDB_API_ENABLED:true}
+  - type: quality-control
+    url: ${SEQDB_API_URL:http://localhost:8084/api}/quality-control
+    enabled: ${SEQDB_API_ENABLED:true}
+  - type: generic-molecular-analysis-item
+    url: ${SEQDB_API_URL:http://localhost:8084/api}/generic-molecular-analysis-item
+    enabled: ${SEQDB_API_ENABLED:true}
   - type: site
     url: ${COLLECTION_API_URL:http://localhost:8085/api/v1}/site
   - type: expedition
@@ -120,3 +135,24 @@ indexSettings:
     relationshipsType:
       - site
       - expedition
+
+  - indexName: dina_molecular_analysis_run_item_index
+    type: molecular-analysis-run-item
+    relationships:
+      - run
+      - result
+    relationshipsType:
+      - molecular-analysis-run
+      - molecular-analysis-result
+      - generic-molecular-analysis
+    # The generic filter handler requires the path to end on a basic attribute,
+    # so we filter on the uuid of the relationship.
+    reverseRelationships:
+      - type: quality-control
+        relationshipName: molecularAnalysisRunItem.uuid
+      # materialSample is an external relationship: including it only adds its id to the item's
+      - type: generic-molecular-analysis-item
+        relationshipName: molecularAnalysisRunItem.uuid
+        includes:
+          - genericMolecularAnalysis
+          - materialSample

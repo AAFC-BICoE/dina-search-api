@@ -21,6 +21,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -200,8 +201,8 @@ public class IndexableDocumentHandler {
           continue;
         }
         
-        String relationshipId = curObject.get(JSONApiDocumentStructure.ID).asText();
-        String relationshipType = curObject.get(JSONApiDocumentStructure.TYPE).asText();
+        String relationshipId = curObject.get(JSONApiDocumentStructure.ID).asString();
+        String relationshipType = curObject.get(JSONApiDocumentStructure.TYPE).asString();
         
         // Check if the document is already in the includedArray (by id and type)
         boolean found = false;
@@ -313,8 +314,8 @@ public class IndexableDocumentHandler {
    * @param nestedRelationships the nested relationships to include when fetching
    */
   private void augmentDocumentInIncluded(ArrayNode includedArray, JsonNode reference, List<String> nestedRelationships) {
-    String type = reference.get(JSONApiDocumentStructure.TYPE).asText();
-    String id = reference.get(JSONApiDocumentStructure.ID).asText();
+    String type = reference.get(JSONApiDocumentStructure.TYPE).asString();
+    String id = reference.get(JSONApiDocumentStructure.ID).asString();
     
     // Find the document in included array
     int index = findDocumentIndex(includedArray, type, id);
@@ -397,6 +398,34 @@ public class IndexableDocumentHandler {
   }
 
   /**
+   * Adds the provided resources to the included section of the document (created if missing),
+   * skipping resources (same type and id) already present.
+   */
+  private static void addToIncluded(JsonNode newDoc, JsonNode toAdd) {
+    JsonNode existing = newDoc.get(JSONApiDocumentStructure.INCLUDED);
+    ArrayNode included;
+    if (existing instanceof ArrayNode arrayNode) {
+      included = arrayNode;
+    } else if (existing == null) {
+      included = OM.createArrayNode();
+      ((ObjectNode) newDoc).set(JSONApiDocumentStructure.INCLUDED, included);
+    } else {
+      log.error("Error processing reverse relationships : Included section is not an array");
+      return;
+    }
+    Set<String> present = new HashSet<>();
+    included.forEach(n -> present.add(n.path(JSONApiDocumentStructure.TYPE).asText() + "/"
+        + n.path(JSONApiDocumentStructure.ID).asText()));
+    for (JsonNode item : toAdd) {
+      String key = item.path(JSONApiDocumentStructure.TYPE).asText() + "/"
+          + item.path(JSONApiDocumentStructure.ID).asText();
+      if (present.add(key)) {
+        included.add(item);
+      }
+    }
+  }
+
+  /**
    * Check if the provided type has a possible reverse relationship. If yes, try to get it.
    * @param documentType
    * @param documentId
@@ -411,12 +440,17 @@ public class IndexableDocumentHandler {
         if (apiRd != null && apiRd.isEnabled(true)) {
           try {
             log.debug("Checking for reverse relationship type:{}, relationshipName:{}, id: {}", apiRd.type(),rr.relationshipName(), documentId);
-            String rawPayload = apiAccess.getFromApiByFilter(apiRd, null, Map.of(), Pair.of("filter[" + rr.relationshipName() + "]", documentId));
+            String rawPayload = apiAccess.getFromApiByFilter(apiRd, rr.includes(), Map.of(), Pair.of("filter[" + rr.relationshipName() + "]", documentId));
 
             // this is expected to be an array
             JsonNode document = OM.readTree(rawPayload);
             if (JsonHelper.hasFieldAndIsArray(document, JSONApiDocumentStructure.DATA)) {
               JsonNode dataArray = document.get(JSONApiDocumentStructure.DATA);
+              // resources requested through rr.includes() come back in the included section of the response
+              if (CollectionUtils.isNotEmpty(rr.includes())
+                  && JsonHelper.hasFieldAndIsArray(document, JSONApiDocumentStructure.INCLUDED)) {
+                addToIncluded(newDoc, document.get(JSONApiDocumentStructure.INCLUDED));
+              }
               for (JsonNode dataItem : dataArray) {
                 // Check if included section exists within the current document
                 if (newDoc.has(JSONApiDocumentStructure.INCLUDED)) {

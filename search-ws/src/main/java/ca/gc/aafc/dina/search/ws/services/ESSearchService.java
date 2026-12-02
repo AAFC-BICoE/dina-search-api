@@ -21,7 +21,7 @@ import co.elastic.clients.json.JsonpMappingException;
 import co.elastic.clients.transport.endpoints.BooleanResponse;
 import co.elastic.clients.elasticsearch._types.mapping.TypeMapping;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
 import jakarta.json.stream.JsonGenerator;
@@ -305,18 +305,18 @@ public class ESSearchService implements SearchService {
 
       // Retrieve the index mapping from ElasticSearch
       GetMappingResponse mappingResponse = client.indices().getMapping(builder -> builder.index(indexName));
-      if (mappingResponse.result().isEmpty()) {
+      if (mappingResponse.mappings().isEmpty()) {
         throw new SearchApiException("Can't retrieve mapping of index " + indexNameOrAlias);
       }
 
-      Map<String, Property> mappingProperties = mappingResponse.result().get(indexName).mappings().properties();
+      Map<String, Property> mappingProperties = mappingResponse.mappings().get(indexName).mappings().properties();
       // sanity check for JSON:API documents
       Objects.requireNonNull(mappingProperties.get(JSONApiDocumentStructure.DATA));
       // Extract document type
       String docType = ESResponseHelper.extractConstantKeywordValue(
               Objects.requireNonNull(mappingProperties.get(JSONApiDocumentStructure.DATA).object().properties().get("type")));
       
-      indexMappingResponseBuilder.schemaVersion(extractSchemaVersion(mappingResponse.result().get(indexName).mappings()));
+      indexMappingResponseBuilder.schemaVersion(extractSchemaVersion(mappingResponse.mappings().get(indexName).mappings()));
 
       Map<String, IndexMappingResponse.Attribute> includedBlock = handleIncludedSection(mappingProperties.get(JSONApiDocumentStructure.INCLUDED));
 
@@ -362,7 +362,7 @@ public class ESSearchService implements SearchService {
     }
 
     GetAliasResponse aliasResponse = client.indices().getAlias(builder -> builder.name(alias));
-    return aliasResponse.result().keySet().stream().findFirst();
+    return aliasResponse.aliases().keySet().stream().findFirst();
   }
 
   /**

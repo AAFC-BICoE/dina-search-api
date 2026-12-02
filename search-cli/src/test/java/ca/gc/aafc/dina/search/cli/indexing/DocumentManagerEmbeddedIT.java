@@ -145,14 +145,14 @@ public class DocumentManagerEmbeddedIT {
     assertEquals(1, foundDocument);
 
     // Verify initial state: organization name should be "Integration"
-    SearchResponse<com.fasterxml.jackson.databind.JsonNode> searchResponse =
+    SearchResponse<JsonNode> searchResponse =
         ca.gc.aafc.dina.search.cli.utils.ElasticSearchTestUtils
         .search(elasticSearchClient, TestConstants.AGENT_INDEX, "data.id", EMBEDDED_DOCUMENT_ID);
 
     assertEquals(1, searchResponse.hits().hits().size());
-    com.fasterxml.jackson.databind.JsonNode docFromElasticSearch = searchResponse.hits().hits().get(0).source();
-    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asText());
-    assertEquals(EMBEDDED_ORG_NAME, docFromElasticSearch.at("/included/0/attributes/names/0/name").asText());
+    JsonNode docFromElasticSearch = searchResponse.hits().hits().get(0).source();
+    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asString());
+    assertEquals(EMBEDDED_ORG_NAME, docFromElasticSearch.at("/included/0/attributes/names/0/name").asString());
 
     // Allow time for indexing to complete
     Thread.sleep(1000);
@@ -191,9 +191,9 @@ public class DocumentManagerEmbeddedIT {
     assertEquals(1, searchResponse.hits().hits().size());
     docFromElasticSearch = searchResponse.hits().hits().getFirst().source();
 
-    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asText());
+    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asString());
     assertEquals(EMBEDDED_ORG_NAME_AFTER_UPDATE,
-        docFromElasticSearch.at("/included/0/attributes/names/0/name").asText());
+        docFromElasticSearch.at("/included/0/attributes/names/0/name").asString());
 
     // Note: Caching is disabled to ensure fresh data, so cache will be empty
     IndexSettingDescriptor indexSettingDescriptor = serviceEndpointProperties.getIndexSettingDescriptorForType(EMBEDDED_DOCUMENT_INCLUDED_TYPE);
@@ -243,9 +243,9 @@ public class DocumentManagerEmbeddedIT {
     assertEquals(1, searchResponse.hits().hits().size());
     docFromElasticSearch = searchResponse.hits().hits().getFirst().source();
 
-    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asText());
+    assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asString());
     // After deletion, the organization stub should exist but without attributes
-    assertEquals("", docFromElasticSearch.at("/included/0/attributes").asText());
+    assertEquals("", docFromElasticSearch.at("/included/0/attributes").asString());
   }
 
   private void createIndices(Set<String> indices) {

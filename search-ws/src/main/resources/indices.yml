@@ -8,3 +8,4 @@ indices:
   - dina_object_store_index
   - dina_loan_transaction_index
   - dina_project_index
+  - dina_molecular_analysis_run_item_index
