@@ -217,6 +217,44 @@ mappings:
     - name: extensionValues
       type: object
 
+  molecular-analysis-run:
+    - name: name
+      type: text
+      distinctTermAgg: true
+    - name: group
+      type: text
+      distinctTermAgg: true
+    - name: createdOn
+      type: date
+      dateSubtype: DATE_TIME
+
+  molecular-analysis-result:
+    - name: group
+      type: text
+      distinctTermAgg: true
+    - name: createdOn
+      type: date
+      dateSubtype: DATE_TIME
+
+  quality-control:
+    - name: name
+      type: text
+    - name: qcType
+      type: text
+      distinctTermAgg: true
+
+  generic-molecular-analysis-item:
+    - name: createdOn
+      type: date
+      dateSubtype: DATE_TIME
+
+  generic-molecular-analysis:
+    - name: name
+      type: text
+    - name: analysisType
+      type: text
+      distinctTermAgg: true
+
   run-summary:
     - name: name
       type: text
