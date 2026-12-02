@@ -144,6 +144,7 @@ indexSettings:
     relationshipsType:
       - molecular-analysis-run
       - molecular-analysis-result
+      - generic-molecular-analysis
     # The generic filter handler requires the path to end on a basic attribute,
     # so we filter on the uuid of the relationship.
     reverseRelationships:
