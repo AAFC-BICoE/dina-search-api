@@ -217,6 +217,18 @@ mappings:
     - name: extensionValues
       type: object
 
+  molecular-analysis-run-item:
+    - name: name
+      type: text
+    - name: usageType
+      type: text
+      distinctTermAgg: true
+    - name: createdBy
+      type: text
+    - name: createdOn
+      type: date
+      dateSubtype: DATE_TIME
+
   molecular-analysis-run:
     - name: name
       type: text
