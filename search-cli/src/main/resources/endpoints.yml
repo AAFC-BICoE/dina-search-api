@@ -136,6 +136,9 @@ indexSettings:
       - site
       - expedition
 
+  - indexName: dina_site_index
+    type: site
+
   - indexName: dina_molecular_analysis_run_item_index
     type: molecular-analysis-run-item
     relationships:

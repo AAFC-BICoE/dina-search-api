@@ -8,7 +8,7 @@
   "mappings": {
     "_meta": {
       "version": {
-        "number": "1.1"
+        "number": "1.2"
       }
     },
     "date_detection": true,
@@ -258,13 +258,7 @@
                 }
               },
 
-              "group": { "type": "keyword" },
-
-              "code": { "type": "keyword" },
-
-              "siteGeom": {
-                "type": "geo_shape"
-              }
+              "group": { "type": "keyword" }
             }
           }
         }
