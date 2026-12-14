@@ -13,7 +13,7 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <spring.shell.version>4.0.3</spring.shell.version>
+    <spring.shell.version>4.0.4</spring.shell.version>
     <json-path.version>3.0.0</json-path.version>
 
     <!-- test dependencies -->
