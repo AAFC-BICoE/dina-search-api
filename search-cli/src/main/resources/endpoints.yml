@@ -19,7 +19,8 @@ apiResources:
   - type: external-material-sample
     url: ${COLLECTION_API_URL:http://localhost:8085/api/v1}/material-sample
   - type: collecting-event
-    url: ${COLLECTION_API_URL:http://localhost:8085/api/v1}/collecting-event
+    # Sparse fieldset: included sites carry no attributes so only their uuid is kept (site shapes can be large).
+    url: ${COLLECTION_API_URL:http://localhost:8085/api/v1}/collecting-event?fields[site]=
   - type: project
     url: ${COLLECTION_API_URL:http://localhost:8085/api/v1}/project
   - type: storage-unit
@@ -133,7 +134,6 @@ indexSettings:
       - site
       - expedition
     relationshipsType:
-      - site
       - expedition
 
   - indexName: dina_site_index

@@ -2,75 +2,68 @@
 
 ## Overview
 
-This document demonstrates how to perform a **geo-shape search** on **sites** using the `siteGeom` field on the collecting-event index.  
+This document demonstrates how to perform a **geo-shape search** on **sites** using the `siteGeom` field on the site index (`dina_site_index`).
+
+Collecting events only keep the reference to their site: search-cli requests sites with an empty sparse fieldset
+(`fields[site]=`), so `dina_collecting_event_index` stores the site uuid (`data.relationships.site.data.id`) but none of its attributes.
+Use the site ids matching the geo-shape query to find the collecting events.
 
 ---
 
 ## Example: Polygon Geo Search
 
-The following query returns collecting events where the `siteGeom` **intersects with a polygon drawn by the user**:
+The following query returns the sites where `siteGeom` **intersects with a polygon drawn by the user**:
+
+```json
+GET /search?indexName=dina_site_index
+{
+  "query": {
+    "geo_shape": {
+      "data.attributes.siteGeom": {
+        "shape": {
+          "type": "polygon",
+          "coordinates": [
+            [
+              [-73.60, 45.50],
+              [-73.55, 45.50],
+              [-73.55, 45.55],
+              [-73.60, 45.55],
+              [-73.60, 45.50]
+            ]
+          ]
+        },
+        "relation": "intersects"
+      }
+    }
+  },
+  "_source": {
+    "includes": ["data.id", "data.attributes.name", "data.attributes.code"]
+  }
+}
+```
+
+The collecting events of those sites are then retrieved from `dina_collecting_event_index` using the site ids:
 
 ```json
 GET /search?indexName=dina_collecting_event_index
 {
   "query": {
-    "nested": {
-      "path": "included",
-      "query": {
-        "geo_shape": {
-          "included.attributes.siteGeom": {
-            "shape": {
-              "type": "polygon",
-              "coordinates": [
-                [
-                  [-73.60, 45.50],
-                  [-73.55, 45.50],
-                  [-73.55, 45.55],
-                  [-73.60, 45.55],
-                  [-73.60, 45.50]
-                ]
-              ]
-            },
-            "relation": "intersects"
-          }
-        }
-      }
+    "terms": {
+      "data.relationships.site.data.id": ["<site-uuid-1>", "<site-uuid-2>"]
     }
-  },
-  "size": 25,
-  "from": 0,
-  "sort": [
-    { "data.attributes.createdOn": { "order": "desc" } }
-  ],
-  "_source": {
-    "includes": [
-      "data.id",
-      "data.type",
-      "data.attributes.dwcFieldNumber",
-      "data.attributes.dwcRecordNumber",
-      "data.attributes.otherRecordNumbers",
-      "data.attributes.startEventDateTime",
-      "data.attributes.endEventDateTime",
-      "data.attributes.verbatimEventDateTime",
-      "data.attributes.group",
-      "data.attributes.createdBy",
-      "data.attributes.createdOn",
-      "included.id",
-      "included.type"
-    ]
   }
 }
 ```
 
 ## Explanation
 
-| Field                          | Description                                               |
-| ------------------------------ | --------------------------------------------------------- |
-| `nested`                       | Required because `included` is mapped as a nested field   |
-| `included.attributes.siteGeom` | The geo_shape field representing the site geometry        |
-| `shape`                        | GeoJSON geometry representing the shape drawn by the user |
-| `polygon`                      | Shape drawn in the UI                                     |
-| `relation`                     | Spatial relation operator (default: `intersects`)         |
+| Field                             | Description                                               |
+| --------------------------------- | --------------------------------------------------------- |
+| `data.attributes.siteGeom`        | The geo_shape field representing the site geometry        |
+| `shape`                           | GeoJSON geometry representing the shape drawn by the user |
+| `polygon`                         | Shape drawn in the UI                                     |
+| `relation`                        | Spatial relation operator (default: `intersects`)         |
+| `data.relationships.site.data.id` | Site uuid stored in each collecting event                 |
 
 ## Spatial Relation Options
 
