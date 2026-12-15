@@ -12,10 +12,11 @@ Use the site ids matching the geo-shape query to find the collecting events.
 
 ## Example: Polygon Geo Search
 
-The following query returns the sites where `siteGeom` **intersects with a polygon drawn by the user**:
+The following query returns the sites where `siteGeom` **intersects with a polygon drawn by the user**.
+
+`POST /search-ws/search?indexName=dina_site_index`
 
 ```json
-GET /search?indexName=dina_site_index
 {
   "query": {
     "geo_shape": {
@@ -42,10 +43,12 @@ GET /search?indexName=dina_site_index
 }
 ```
 
-The collecting events of those sites are then retrieved from `dina_collecting_event_index` using the site ids:
+The collecting events of those sites are then retrieved from `dina_collecting_event_index` using the `data.id` values
+returned by the site search:
+
+`POST /search-ws/search?indexName=dina_collecting_event_index`
 
 ```json
-GET /search?indexName=dina_collecting_event_index
 {
   "query": {
     "terms": {
@@ -55,13 +58,15 @@ GET /search?indexName=dina_collecting_event_index
 }
 ```
 
+search-ws returns 20 hits by default. Use `size` and `from` in the request body to page through larger results.
+
 ## Explanation
 
 | Field                             | Description                                               |
 | --------------------------------- | --------------------------------------------------------- |
 | `data.attributes.siteGeom`        | The geo_shape field representing the site geometry        |
 | `shape`                           | GeoJSON geometry representing the shape drawn by the user |
-| `polygon`                         | Shape drawn in the UI                                     |
+| `type: polygon`                   | GeoJSON geometry type of the shape drawn in the UI        |
 | `relation`                        | Spatial relation operator (default: `intersects`)         |
 | `data.relationships.site.data.id` | Site uuid stored in each collecting event                 |
 
