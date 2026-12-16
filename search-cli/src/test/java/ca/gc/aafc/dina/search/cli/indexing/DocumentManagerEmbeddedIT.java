@@ -32,17 +32,26 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import ca.gc.aafc.dina.testsupport.elasticsearch.*;
 
 @ContextConfiguration(initializers = { ElasticSearchContainerInitializer.class })
@@ -66,7 +75,7 @@ public class DocumentManagerEmbeddedIT {
   @Autowired
   private ServiceEndpointProperties serviceEndpointProperties;
 
-  @Autowired
+  @MockitoSpyBean
   private DocumentManager documentManager;
 
   @Autowired
@@ -246,6 +255,36 @@ public class DocumentManagerEmbeddedIT {
     assertEquals(EMBEDDED_DOCUMENT_ID, docFromElasticSearch.at("/data/id").asString());
     // After deletion, the organization stub should exist but without attributes
     assertEquals("", docFromElasticSearch.at("/included/0/attributes").asString());
+  }
+
+  @DisplayName("Embedded documents requiring paging are all re-indexed")
+  @Test
+  public void processEmbeddedDocument_moreThanOnePage_allDocumentsReIndexed() throws Exception {
+    String indexName = "dina_embedded_paging_test_index";
+    String orgId = "6b9e7f0e-2a5c-4f43-9a51-0d5c2b0b6e11";
+    int numberOfDocuments = 2 * ElasticSearchDocumentIndexer.ES_PAGE_SIZE + 5;
+
+    ElasticSearchTestUtils.createIndex(elasticSearchClient, indexName, TestConstants.AGENT_INDEX_MAPPING_FILE,
+        ElasticSearchTestUtils.ActionOnExists.DROP);
+
+    Set<String> expectedIds = new HashSet<>();
+    for (int i = 0; i < numberOfDocuments; i++) {
+      String personId = UUID.randomUUID().toString();
+      expectedIds.add(personId);
+      Map<String, Object> doc = Map.of(
+          "data", Map.of("type", EMBEDDED_DOCUMENT_TYPE, "id", personId),
+          "included", List.of(Map.of("type", EMBEDDED_DOCUMENT_INCLUDED_TYPE, "id", orgId)));
+      documentIndexer.indexDocument(personId, doc, indexName);
+    }
+    elasticSearchClient.indices().refresh(r -> r.index(indexName));
+
+    doReturn(null).when(documentManager).indexDocument(anyString(), anyString());
+
+    documentManager.processEmbeddedDocument(List.of(indexName), EMBEDDED_DOCUMENT_INCLUDED_TYPE, orgId);
+
+    ArgumentCaptor<String> idCaptor = ArgumentCaptor.forClass(String.class);
+    verify(documentManager, times(numberOfDocuments)).indexDocument(eq(EMBEDDED_DOCUMENT_TYPE), idCaptor.capture());
+    assertEquals(expectedIds, new HashSet<>(idCaptor.getAllValues()));
   }
 
   private void createIndices(Set<String> indices) {

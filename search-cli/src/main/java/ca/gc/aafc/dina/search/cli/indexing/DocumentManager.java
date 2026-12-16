@@ -139,29 +139,31 @@ public class DocumentManager {
       // Page through results
       SearchResponse<JsonNode> response =
           indexer.searchWithPIT(indices, documentType, documentId);
-      boolean pageAvailable = response.hits().hits().size() != 0;
-      while (pageAvailable) {
-        List<DocumentInfo> documentsToIndex = new ArrayList<>();
-        for (Hit<JsonNode> hit : response.hits().hits()) {
-          documentsToIndex.add(jsonNodeToDocumentInfo(hit.source()));
-        }
-        log.debug("Paging through embedded documents. {} embedded documents", documentsToIndex.size());
-        reIndexDocuments(documentsToIndex);
-        pageAvailable = false;
-
-        int numberOfHits = response.hits().hits().size();
-        // if we have a full page, try to get the next one
-        if (ElasticSearchDocumentIndexer.ES_PAGE_SIZE == numberOfHits) {
-          Hit<JsonNode> lastHit = response.hits().hits().get(numberOfHits - 1);
-          response =
-              indexer.searchAfter(response.pitId(), documentType, documentId, lastHit.sort());
-          pageAvailable = true;
-        }
-      }
-
       String pitId = response.pitId();
-      indexer.closePIT(pitId);
+      try {
+        boolean pageAvailable = response.hits().hits().size() != 0;
+        while (pageAvailable) {
+          List<DocumentInfo> documentsToIndex = new ArrayList<>();
+          for (Hit<JsonNode> hit : response.hits().hits()) {
+            documentsToIndex.add(jsonNodeToDocumentInfo(hit.source()));
+          }
+          log.debug("Paging through embedded documents. {} embedded documents", documentsToIndex.size());
+          reIndexDocuments(documentsToIndex);
+          pageAvailable = false;
 
+          int numberOfHits = response.hits().hits().size();
+          // if we have a full page, try to get the next one
+          if (ElasticSearchDocumentIndexer.ES_PAGE_SIZE == numberOfHits) {
+            Hit<JsonNode> lastHit = response.hits().hits().get(numberOfHits - 1);
+            response =
+                indexer.searchAfter(pitId, documentType, documentId, lastHit.sort());
+            pitId = response.pitId();
+            pageAvailable = true;
+          }
+        }
+      } finally {
+        indexer.closePIT(pitId);
+      }
     } catch (SearchApiException e) {
       log.error("Error during re-indexing from embedded document id {} of type {}: {}", documentId, documentType, e.getMessage());
       throw e;

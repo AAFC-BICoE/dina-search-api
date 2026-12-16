@@ -32,8 +32,9 @@ import java.util.List;
 @Service
 public class ElasticSearchDocumentIndexer implements DocumentIndexer {
 
+  // _shard_doc is the PIT tiebreaker
   private static final SortOptions DEFAULT_SORT =
-      new SortOptions.Builder().field(fs -> fs.field("_id").order(SortOrder.Asc)).build();
+      new SortOptions.Builder().field(fs -> fs.field("_shard_doc").order(SortOrder.Asc)).build();
   public static final int ES_PAGE_SIZE = 20;
 
   private static final List<String> SEARCH_FIELDS_TO_RETURN = List.of("data.id", "data.type");
@@ -174,12 +175,18 @@ public class ElasticSearchDocumentIndexer implements DocumentIndexer {
 
   public SearchResponse<JsonNode> searchWithPIT(List<String> indices, String documentType, String documentId) throws SearchApiException {
 
+    String pitId;
     try {
-      // create the PIT
-      String pitId = ESClientHelper.openPointInTime(client, indices);
-      SearchRequest sr = buildSearchRequestWithPIT(pitId, buildSearchIncludedDocumentQuery(documentType, documentId),  null);
+      pitId = ESClientHelper.openPointInTime(client, indices);
+    } catch (IOException | ElasticsearchException ex) {
+      throw new SearchApiException("Error during search processing", ex);
+    }
+
+    SearchRequest sr = buildSearchRequestWithPIT(pitId, buildSearchIncludedDocumentQuery(documentType, documentId),  null);
+    try {
       return client.search(sr, JsonNode.class);
-    } catch (IOException ex) {
+    } catch (IOException | ElasticsearchException ex) {
+      closePITQuietly(pitId);
       throw new SearchApiException("Error during search processing", ex);
     }
   }
@@ -188,8 +195,16 @@ public class ElasticSearchDocumentIndexer implements DocumentIndexer {
     SearchRequest sr = buildSearchRequestWithPIT(pitId, buildSearchIncludedDocumentQuery(documentType, documentId), sortFieldValues);
     try {
       return client.search(sr, JsonNode.class);
-    } catch (IOException ex) {
+    } catch (IOException | ElasticsearchException ex) {
       throw new SearchApiException("Error during search processing", ex);
+    }
+  }
+
+  private void closePITQuietly(String pitId) {
+    try {
+      ESClientHelper.closePointInTime(client, pitId);
+    } catch (IOException | ElasticsearchException ex) {
+      log.warn("Unable to close PIT: {}", ex.getMessage());
     }
   }
 
