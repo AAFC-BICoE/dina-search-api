@@ -2,6 +2,7 @@ package ca.gc.aafc.dina.search.cli.http;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +60,21 @@ public class OpenIDHttpClientTest {
     // the exception is due to the fact that Keycloak url won't resolve but we know we got to the http request
     String expectedMessage = "Exception during retrieval from http://localhost:8082/api/v1/person?include=organizations";
     assertEquals(expectedMessage, exception.getMessage());
+  }
+
+  @DisplayName("Test collecting-event route keeps the site sparse fieldset")
+  @Test
+  public void getDataById_collectingEvent_siteSparseFieldsetKept() {
+    String id = "01a2760f-3357-75c6-b0ca-95fac4933ac0";
+    Exception exception = Assertions.assertThrows(SearchApiException.class,
+        () -> openIdClient.getDataById(serviceEndpointProperties.getApiResourceDescriptorForType("collecting-event"),
+            serviceEndpointProperties.getIndexSettingDescriptorForType("collecting-event").relationships(),
+            Map.of(), id));
+
+    // Keycloak url won't resolve but the message carries the route that was built
+    assertTrue(exception.getMessage().startsWith(
+        "Exception during retrieval from http://localhost:8085/api/v1/collecting-event/" + id + "?fields[site]=&include="),
+        exception.getMessage());
   }
 
 }

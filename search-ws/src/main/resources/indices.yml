@@ -3,6 +3,7 @@
 indices:
   - dina_material_sample_index
   - dina_collecting_event_index
+  - dina_site_index
   - dina_agent_index
   - dina_storage_index
   - dina_object_store_index
